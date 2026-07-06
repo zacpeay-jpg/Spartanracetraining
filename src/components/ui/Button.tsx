@@ -1,82 +1,22 @@
-import React from "react";
-import { Pressable, StyleSheet, Text, View, ViewStyle } from "react-native";
-import { colors, radius, spacing, type } from "@/theme";
-import { haptics } from "@/lib/haptics";
+import type { ButtonHTMLAttributes } from "react";
 
-interface ButtonProps {
-  label: string;
-  onPress: () => void;
+interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: "primary" | "secondary" | "ghost" | "danger";
-  size?: "lg" | "md";
-  disabled?: boolean;
-  style?: ViewStyle;
-  icon?: React.ReactNode;
-  haptic?: boolean;
 }
 
-export function Button({
-  label,
-  onPress,
-  variant = "primary",
-  size = "lg",
-  disabled,
-  style,
-  icon,
-  haptic = true,
-}: ButtonProps) {
-  const handlePress = () => {
-    if (haptic) haptics.tap();
-    onPress();
-  };
-
-  return (
-    <Pressable
-      onPress={handlePress}
-      disabled={disabled}
-      style={({ pressed }) => [
-        styles.base,
-        size === "lg" ? styles.lg : styles.md,
-        variantStyles[variant],
-        disabled && styles.disabled,
-        pressed && !disabled && styles.pressed,
-        style,
-      ]}
-    >
-      <View style={styles.row}>
-        {icon}
-        <Text
-          style={[
-            styles.label,
-            variant === "primary" ? styles.labelOnAccent : styles.labelDefault,
-            variant === "danger" && styles.labelOnAccent,
-          ]}
-        >
-          {label}
-        </Text>
-      </View>
-    </Pressable>
-  );
-}
-
-const variantStyles: Record<NonNullable<ButtonProps["variant"]>, ViewStyle> = {
-  primary: { backgroundColor: colors.accent },
-  secondary: { backgroundColor: colors.bgCardAlt, borderWidth: 1, borderColor: colors.border },
-  ghost: { backgroundColor: "transparent" },
-  danger: { backgroundColor: colors.danger },
+const variants: Record<string, string> = {
+  primary: "bg-accent text-white active:bg-accent-dim",
+  secondary: "bg-bg-card-alt text-ink border border-border active:bg-bg-elevated",
+  ghost: "bg-transparent text-ink-dim active:bg-bg-card-alt",
+  danger: "bg-danger/90 text-white active:bg-danger",
 };
 
-const styles = StyleSheet.create({
-  base: {
-    borderRadius: radius.md,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  lg: { paddingVertical: 18, paddingHorizontal: spacing.lg, minHeight: 56 },
-  md: { paddingVertical: 12, paddingHorizontal: spacing.md, minHeight: 44 },
-  row: { flexDirection: "row", alignItems: "center", gap: 8 },
-  label: { ...type.h3, fontWeight: "700" },
-  labelOnAccent: { color: colors.white },
-  labelDefault: { color: colors.text },
-  disabled: { opacity: 0.4 },
-  pressed: { opacity: 0.85, transform: [{ scale: 0.98 }] },
-});
+export function Button({ variant = "primary", className = "", disabled, ...props }: ButtonProps) {
+  return (
+    <button
+      disabled={disabled}
+      className={`min-h-[44px] rounded-full px-5 py-3 text-base font-medium transition-colors disabled:opacity-50 ${variants[variant]} ${className}`}
+      {...props}
+    />
+  );
+}

@@ -1,7 +1,10 @@
-import type { FitnessLevel, Goal, Profile, Sex } from "@/types";
+import type { FitnessLevel, Goal, Sex } from "@/lib/supabase/database.types";
+import { inToCm, lbsToKg } from "@/lib/units";
 
 // Mifflin-St Jeor BMR
-export function calcBMR(weightKg: number, heightCm: number, age: number, sex: Sex): number {
+export function calcBMR(weightLb: number, heightIn: number, age: number, sex: Sex): number {
+  const weightKg = lbsToKg(weightLb);
+  const heightCm = inToCm(heightIn);
   const base = 10 * weightKg + 6.25 * heightCm - 5 * age;
   return sex === "male" ? base + 5 : base - 161;
 }
@@ -22,19 +25,26 @@ const GOAL_ADJUSTMENT: Record<Goal, number> = {
 };
 
 export function defaultGoalForLevel(level: FitnessLevel): Goal {
-  if (level <= 2) return "lose";
-  return "maintain";
+  return level <= 2 ? "lose" : "maintain";
 }
 
-export function calcDailyCalorieTarget(profile: Profile): number {
-  const bmr = calcBMR(profile.weightKg, profile.heightCm, profile.age, profile.sex);
-  const tdee = bmr * ACTIVITY_MULTIPLIER[profile.level];
-  const target = tdee + GOAL_ADJUSTMENT[profile.goal];
+export interface CalorieProfile {
+  weightLb: number;
+  heightIn: number;
+  age: number;
+  sex: Sex;
+  level: FitnessLevel;
+  goal: Goal;
+}
+
+export function calcDailyCalorieTarget(p: CalorieProfile): number {
+  const bmr = calcBMR(p.weightLb, p.heightIn, p.age, p.sex);
+  const tdee = bmr * ACTIVITY_MULTIPLIER[p.level];
+  const target = tdee + GOAL_ADJUSTMENT[p.goal];
   return Math.max(1200, Math.round(target / 10) * 10);
 }
 
-export function calcProteinTargetG(profile: Profile): number {
+export function calcProteinTargetG(p: Pick<CalorieProfile, "weightLb">): number {
   // ~0.8g per lb bodyweight, a common training-focused target.
-  const lbs = profile.weightKg / 0.45359237;
-  return Math.round(lbs * 0.8);
+  return Math.round(p.weightLb * 0.8);
 }

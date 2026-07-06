@@ -1,33 +1,10 @@
-import React from "react";
-import { StyleSheet, View, ViewStyle } from "react-native";
-import { colors, radius, spacing } from "@/theme";
+import type { HTMLAttributes } from "react";
 
-interface CardProps {
-  children: React.ReactNode;
-  style?: ViewStyle;
-  variant?: "default" | "elevated";
-}
-
-export function Card({ children, style, variant = "default" }: CardProps) {
+export function Card({ className = "", ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
-    <View
-      style={[
-        styles.base,
-        variant === "elevated" ? styles.elevated : styles.default,
-        style,
-      ]}
-    >
-      {children}
-    </View>
+    <div
+      className={`rounded-card border border-border bg-bg-card p-4 ${className}`}
+      {...props}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  base: {
-    borderRadius: radius.lg,
-    padding: spacing.md,
-    borderWidth: 1,
-  },
-  default: { backgroundColor: colors.bgCard, borderColor: colors.borderFaint },
-  elevated: { backgroundColor: colors.bgCardAlt, borderColor: colors.border },
-});

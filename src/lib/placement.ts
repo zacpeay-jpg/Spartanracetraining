@@ -1,5 +1,6 @@
 import { EXAM_TESTS, getExamTest } from "@/data/examConfig";
-import type { ExamTestResult, FitnessLevel } from "@/types";
+import type { ExamTestResult } from "@/types";
+import type { FitnessLevel } from "@/lib/supabase/database.types";
 
 export function bracketIndexForValue(testId: ExamTestResult["testId"], value: number): number {
   const def = getExamTest(testId);
@@ -25,14 +26,13 @@ export interface PlacementResult {
   cappedAtLevel3: boolean;
 }
 
+/** 3+ N/A tests caps placement at Level 3 (equipment gaps shouldn't inflate your placement). */
 export function placeFromResults(results: ExamTestResult[]): PlacementResult {
   const naCount = results.filter((r) => r.na).length;
   const scored = results.filter((r) => !r.na && r.bracketIndex !== null);
 
   const averageScore =
-    scored.length > 0
-      ? scored.reduce((sum, r) => sum + (r.bracketIndex ?? 0), 0) / scored.length
-      : 0;
+    scored.length > 0 ? scored.reduce((sum, r) => sum + (r.bracketIndex ?? 0), 0) / scored.length : 0;
 
   let level = Math.min(5, Math.max(1, Math.round(averageScore) + 1)) as FitnessLevel;
 

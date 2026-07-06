@@ -1,35 +1,16 @@
-import React from "react";
-import { StyleSheet, View } from "react-native";
-import { Card } from "./Card";
-import { AppText } from "./Text";
-import { colors, spacing } from "@/theme";
-
-interface StatTileProps {
+export function StatTile({
+  label,
+  value,
+  accent = false,
+}: {
   label: string;
   value: string;
-  sublabel?: string;
   accent?: boolean;
-}
-
-export function StatTile({ label, value, sublabel, accent }: StatTileProps) {
+}) {
   return (
-    <Card style={styles.card}>
-      <AppText variant="label" color={colors.textDim}>
-        {label}
-      </AppText>
-      <AppText variant="h1" color={accent ? colors.accent : colors.text} style={styles.value}>
-        {value}
-      </AppText>
-      {sublabel ? (
-        <AppText variant="caption" color={colors.textFaint}>
-          {sublabel}
-        </AppText>
-      ) : null}
-    </Card>
+    <div className="flex-1 rounded-card border border-border bg-bg-card p-4">
+      <div className="text-xs uppercase tracking-wide text-ink-dim">{label}</div>
+      <div className={`mt-1 text-2xl font-semibold ${accent ? "text-accent" : "text-ink"}`}>{value}</div>
+    </div>
   );
 }
-
-const styles = StyleSheet.create({
-  card: { flex: 1, gap: 2 },
-  value: { marginTop: spacing.xxs },
-});

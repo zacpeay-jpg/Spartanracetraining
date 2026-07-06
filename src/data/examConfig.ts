@@ -1,4 +1,5 @@
-import type { EquipmentKey, ExamTestId } from "@/types";
+import type { EquipmentKey } from "@/lib/supabase/database.types";
+import type { ExamTestId } from "@/types";
 
 export type ExamInputType = "stopwatch_down" | "max_reps" | "timed_reps" | "max_hold";
 
@@ -17,7 +18,7 @@ export interface ExamTestDef {
   inputType: ExamInputType;
   unit: "sec" | "reps";
   lowerIsBetter: boolean;
-  durationSec?: number; // for timed_reps tests (fixed window)
+  durationSec?: number;
   equipmentRequired?: EquipmentKey;
   brackets: ExamBracket[]; // index 0 = worst, 4 = best
 }
@@ -27,7 +28,7 @@ export const EXAM_TESTS: ExamTestDef[] = [
     id: "mileRun",
     title: "1-Mile Run/Walk",
     instructions:
-      "Cover 1 mile as fast as you can, running or walking. Use the run timer to record your time.",
+      "Cover 1 mile as fast as you can, running or walking. Use a stopwatch to record your time.",
     inputType: "stopwatch_down",
     unit: "sec",
     lowerIsBetter: true,

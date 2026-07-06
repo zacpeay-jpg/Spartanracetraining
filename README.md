@@ -1,119 +1,124 @@
-# Spartan Trainer
+# Spartan Trainer (Web)
 
-A mud-and-iron training companion for Spartan Super (10K, ~25 obstacles) prep. Built with Expo
-(React Native) + TypeScript + expo-router. Fully offline — all data lives on-device in
-AsyncStorage, no backend and no account required.
+A mobile-first training companion for Spartan Super (10K, ~25 obstacles) prep. Built with
+Next.js 14 (App Router) + TypeScript + Tailwind CSS + Supabase, deployed to Vercel, and designed
+to be added to an iPhone home screen as a full-screen PWA.
 
 ## What's inside
 
-- **Onboarding** — profile, equipment checklist, and either a manual level pick or a guided
-  7-test Entrance Exam that places you into one of 5 fitness levels.
-- **Train** — a phased weekly program per level (`src/data/workouts/level1.ts` … `level5.ts`) with
-  a step-by-step workout player (rest timers, set logging, equipment substitutions, and
-  rep/duration progression week over week).
-- **Run** — GPS run tracking (`expo-location`) with pause/resume, a manual-entry fallback, run
-  history, and auto-detected PRs (fastest mile / 5K / 10K, longest run).
-- **Fuel** — Mifflin-St Jeor calorie target, quick-add food logging with a common-foods list and
-  recent foods, and editable meal plan templates (`src/data/mealPlans.ts`).
-- **Progress** — the Strength Map: a 6-axis radar chart (Endurance, Speed, Strength, Grip, Power,
-  Carry) scored from your Entrance Exam plus the last 30 days of logged workouts and runs, with a
-  race-ready outline and a 30-day-ago ghost polygon.
+- **Auth** — Supabase magic-link email sign-in. Sessions persist via cookies (refreshed in
+  middleware) so you stay logged in on your phone.
+- **Onboarding** — profile, equipment checklist, and either a guided 7-test Entrance Exam or a
+  manual level pick (1–5).
+- **Home** — greeting, race-day countdown, streak, this week's dots, today's scheduled workout,
+  and a strength map summary.
+- **Train** — your level's weekly track with expandable workout cards; "Mark Complete" logs the
+  workout and applies its axis gains to your Strength Map.
+- **Run** — a run timer (start/pause/save, with optional GPS distance tracking) plus manual
+  distance/time entry, run history, PRs (mile/5K/10K/longest), and a distance/pace trend chart.
+- **Fuel** — a Mifflin-St Jeor calorie target, food logging by meal with a calorie ring and protein
+  subtotal, and three starter meal plans (`src/data/mealPlans.ts`).
+- **Progress** — the Strength Map radar, a Race Readiness bar chart (white tick = where you should
+  be today, dashed line = the race-ready threshold), and a brutally honest "Straight Talk" verdict
+  based on recent training frequency and how many axes are behind pace.
+- **Settings** — edit profile, change race date, retake the exam, export all your data as JSON,
+  sign out.
+
+Every table is scoped to the signed-in user with Postgres Row Level Security — see
+`supabase/migrations/0001_init.sql`.
 
 ## Requirements
 
 - Node.js 20+
-- An [Expo](https://expo.dev) account (free) for EAS builds
-- An Apple Developer account ($99/yr) for TestFlight distribution
-- The **Expo Go** app on your phone for instant local testing (no Apple account needed for this part)
+- A free [Supabase](https://supabase.com) project
+- A [Vercel](https://vercel.com) account for deployment (optional for local dev)
 
-## Local development (Expo Go)
+## Supabase setup
+
+1. Create a new project at [supabase.com](https://supabase.com).
+2. Go to **SQL Editor**, paste the contents of `supabase/migrations/0001_init.sql`, and run it.
+   This creates all 6 tables (`profiles`, `strength_map`, `workout_logs`, `runs`, `foods`,
+   `exam_results`) with Row Level Security policies scoping every row to `auth.uid()`.
+3. Go to **Authentication → Providers** and make sure **Email** is enabled (it is by default).
+4. Go to **Authentication → URL Configuration** and add your local dev URL
+   (`http://localhost:3000/auth/callback`) and your production URL
+   (`https://your-app.vercel.app/auth/callback`) to the redirect allow list.
+5. Go to **Project Settings → API** and copy the **Project URL** and **anon public** key.
+
+## Local development
+
+Create `.env.local` in the project root:
+
+```
+NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+```
+
+No quotes, no trailing spaces. Then:
 
 ```bash
 npm install
-npx expo start
+npm run dev
 ```
 
-Scan the QR code with the Expo Go app (iOS) or your camera app. The whole app — onboarding, the
-exam, workouts, run tracking, fuel logging, and the Strength Map — runs in Expo Go with no native
-build required. GPS run tracking will prompt for location permission on first use.
+Open `http://localhost:3000`, sign up with your email, tap the magic link it sends you, and run
+through onboarding.
 
-## Type-checking
+Type-check with:
 
 ```bash
 npm run typecheck
 ```
 
-## Building for TestFlight with EAS
+## Deploying to Vercel
 
-1. Install the EAS CLI and log in:
+**Option A — CLI:**
 
-   ```bash
-   npm install -g eas-cli
-   eas login
-   ```
+```bash
+npx vercel
+```
 
-2. Link this project to an Expo project (one-time; writes `extra.eas.projectId` into `app.json`):
+Follow the prompts, then add the two environment variables when asked (or afterward via
+`vercel env add`).
 
-   ```bash
-   eas init
-   ```
+**Option B — GitHub import:**
 
-3. Build the production iOS binary (runs in Expo's cloud — no Xcode required):
+1. Push this repo to GitHub.
+2. In the Vercel dashboard, **Add New Project** → import the repo.
+3. Under **Environment Variables**, add `NEXT_PUBLIC_SUPABASE_URL` and
+   `NEXT_PUBLIC_SUPABASE_ANON_KEY` with the same values as your `.env.local`.
+4. Deploy. Once live, add the Vercel URL to Supabase's redirect allow list (see step 4 above).
 
-   ```bash
-   npm run build:ios:production
-   ```
+## Adding it to your iPhone home screen
 
-   This uses the `production` profile in `eas.json`. The first run will prompt you to let EAS
-   generate/manage your iOS distribution certificate and provisioning profile (recommended) — say
-   yes unless you already manage your own credentials.
-
-4. Submit the finished build to TestFlight:
-
-   ```bash
-   npm run submit:ios
-   ```
-
-   Fill in your real Apple ID, App Store Connect app ID, and Apple Team ID when prompted (or edit
-   the placeholders in `eas.json` under `submit.production.ios` ahead of time). Once submitted,
-   the build shows up in App Store Connect → TestFlight within a few minutes, and your testers can
-   install it through the TestFlight app.
-
-5. For a quicker internal build (no App Store Connect submission, install via a direct link):
-
-   ```bash
-   npm run build:ios:preview
-   ```
-
-### App identity
-
-- Bundle identifier: `com.zachpeay.spartantrainer`
-- App name: **Spartan Trainer**
-- Icons/splash: placeholder assets in `assets/` (generated to match the app's dark/rugged theme —
-  swap them for real artwork any time by replacing the PNGs and re-running a build)
+1. Open your deployed URL in Safari.
+2. Tap the Share icon → **Add to Home Screen**.
+3. Launch it from the home screen icon — it opens full-screen with no Safari chrome, a dark
+   status bar, and safe-area-aware layout (the tab bar clears the home indicator).
 
 ## Editing training/nutrition content
 
 Everything content-related is plain TypeScript data, not hardcoded into screens:
 
-- `src/data/exercises.ts` — exercise library (descriptions, equipment, substitutions)
-- `src/data/workouts/level{1-5}.ts` — weekly templates and schedule per fitness level
-- `src/data/examConfig.ts` — Entrance Exam tests and scoring brackets
+- `src/data/examConfig.ts` — the 7 Entrance Exam tests and their scoring brackets
+- `src/data/tracks/level{1-5}.ts` — each level's weekly workout templates, schedule, and the
+  Strength Map axis gains each workout applies on completion
 - `src/data/mealPlans.ts` — meal plan templates (add your own following the existing shape)
-- `src/data/commonFoods.ts` — quick-add food list
+- `src/data/levels.ts` — the 5 fitness level names/descriptions/colors
+- `src/data/axes.ts` — Strength Map axis labels and descriptions
 
 ## Project structure
 
 ```
-app/                  expo-router routes (screens)
-  onboarding/          profile → equipment → level pick
-  exam/                Entrance Exam flow + results
-  (tabs)/              Home, Train, Run, Fuel, Progress
-  settings.tsx
+supabase/migrations/    schema + RLS policies
 src/
-  components/          shared UI + feature components (RadarChart, WorkoutPlayer, ...)
-  data/                editable training/nutrition/exam content
-  lib/                 scoring, placement, calorie math, progression, run stats, storage
-  store/               zustand stores (persisted to AsyncStorage)
-  theme/               colors, type scale, spacing
+  app/
+    login/               magic-link sign-in
+    auth/callback/       Supabase OAuth/magic-link callback route
+    onboarding/          profile -> equipment -> exam or manual level pick
+    exam/                7-test Entrance Exam + results/placement
+    (app)/               authenticated shell: Home, Train, Run, Fuel, Progress, Settings
+  components/            RadarChart, ReadinessBars, RunChart, CalorieRing, WorkoutCard, ui/...
+  data/                  editable exam/training/nutrition content
+  lib/                   supabase clients, scoring, placement, calorie, readiness, run stats, hooks
 ```

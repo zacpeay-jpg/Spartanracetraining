@@ -1,4 +1,4 @@
-import type { EquipmentKey } from "@/types";
+import type { EquipmentKey } from "@/lib/supabase/database.types";
 
 export const EQUIPMENT_META: { key: EquipmentKey; label: string; description: string }[] = [
   { key: "pullUpBar", label: "Pull-Up Bar", description: "Doorway, rack, or outdoor bar." },

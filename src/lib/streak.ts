@@ -1,31 +1,48 @@
-import type { RunLog, WorkoutLog } from "@/types";
-import type { ScheduledDay } from "@/data/workouts/types";
-import { LEVEL_PROGRAMS, getTemplate } from "@/data/workouts";
-import { isTemplateDoneOn } from "@/lib/dayStatus";
+import type { RunRow, WorkoutLogRow, FitnessLevel } from "@/lib/supabase/database.types";
+import { TRACKS, getTemplate } from "@/data/tracks";
 import { todayISODate } from "@/lib/date";
-import type { FitnessLevel } from "@/types";
+
+function sameDay(iso: string, dateISO: string): boolean {
+  return todayISODate(new Date(iso)) === dateISO;
+}
+
+export function isScheduledWorkoutDoneOn(
+  dateISO: string,
+  templateId: string,
+  templateName: string,
+  workoutLogs: WorkoutLogRow[],
+  runLogs: RunRow[],
+  workoutType: "run" | "strength" | "circuit"
+): boolean {
+  const hasLog = workoutLogs.some((l) => l.workout_name === templateName && sameDay(l.date, dateISO));
+  if (hasLog) return true;
+  if (workoutType === "run") {
+    return runLogs.some((r) => sameDay(r.date, dateISO));
+  }
+  return false;
+}
 
 export function computeStreak(
   level: FitnessLevel,
-  workoutLogs: WorkoutLog[],
-  runLogs: RunLog[],
+  workoutLogs: WorkoutLogRow[],
+  runLogs: RunRow[],
   today: Date = new Date()
 ): number {
-  const schedule = LEVEL_PROGRAMS[level].schedule;
+  const track = TRACKS[level];
   let streak = 0;
   const cursor = new Date(today);
 
   for (let i = 0; i < 400; i++) {
     const iso = todayISODate(cursor);
     const weekday = cursor.getDay();
-    const day = schedule.find((s) => s.weekday === weekday);
+    const day = track.schedule.find((s) => s.weekday === weekday);
     const template = day?.templateId ? getTemplate(level, day.templateId) : null;
     const isToday = i === 0;
 
     if (!template) {
       streak++;
     } else {
-      const done = isTemplateDoneOn(iso, template, workoutLogs, runLogs);
+      const done = isScheduledWorkoutDoneOn(iso, template.id, template.name, workoutLogs, runLogs, template.type);
       if (done) {
         streak++;
       } else if (isToday) {
@@ -48,11 +65,11 @@ export interface WeekDot {
 
 export function computeWeekDots(
   level: FitnessLevel,
-  workoutLogs: WorkoutLog[],
-  runLogs: RunLog[],
+  workoutLogs: WorkoutLogRow[],
+  runLogs: RunRow[],
   today: Date = new Date()
 ): WeekDot[] {
-  const schedule = LEVEL_PROGRAMS[level].schedule;
+  const track = TRACKS[level];
   const todayWeekday = today.getDay();
   const mondayOffset = todayWeekday === 0 ? -6 : 1 - todayWeekday;
   const monday = new Date(today);
@@ -63,7 +80,7 @@ export function computeWeekDots(
     const d = new Date(monday);
     d.setDate(monday.getDate() + i);
     const iso = todayISODate(d);
-    const day = schedule.find((s: ScheduledDay) => s.weekday === d.getDay());
+    const day = track.schedule.find((s) => s.weekday === d.getDay());
     const template = day?.templateId ? getTemplate(level, day.templateId) : null;
     const isPast = d < today && iso !== todayISODate(today);
     const isToday = iso === todayISODate(today);
@@ -71,7 +88,7 @@ export function computeWeekDots(
     let status: DayDotStatus;
     if (!template) {
       status = "rest";
-    } else if (isTemplateDoneOn(iso, template, workoutLogs, runLogs)) {
+    } else if (isScheduledWorkoutDoneOn(iso, template.id, template.name, workoutLogs, runLogs, template.type)) {
       status = "done";
     } else if (isToday) {
       status = "today-pending";
@@ -83,4 +100,11 @@ export function computeWeekDots(
     dots.push({ weekday: d.getDay(), status });
   }
   return dots;
+}
+
+export function sessionsInLastDays(workoutLogs: WorkoutLogRow[], runLogs: RunRow[], days: number, asOf = new Date()): number {
+  const cutoff = asOf.getTime() - days * 24 * 60 * 60 * 1000;
+  const workoutCount = workoutLogs.filter((l) => new Date(l.date).getTime() >= cutoff).length;
+  const runCount = runLogs.filter((r) => new Date(r.date).getTime() >= cutoff).length;
+  return workoutCount + runCount;
 }
